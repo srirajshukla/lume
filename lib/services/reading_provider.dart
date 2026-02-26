@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/article.dart';
 import '../models/chunk.dart';
+import '../models/highlight.dart';
 import 'database_service.dart';
 import 'ingestion_service.dart';
 
@@ -11,6 +12,7 @@ class ReadingProvider extends ChangeNotifier {
 
   List<Article> _articles = [];
   final Map<int, List<Chunk>> _articleChunks = {};
+  final Map<int, List<Highlight>> _articleHighlights = {};
   
   int _currentArticleIndex = 0;
   bool _isLoading = false;
@@ -27,6 +29,11 @@ class ReadingProvider extends ChangeNotifier {
     return _articleChunks[articleId] ?? [];
   }
 
+  List<Highlight> getHighlightsForArticle(int? articleId) {
+    if (articleId == null) return [];
+    return _articleHighlights[articleId] ?? [];
+  }
+
   Future<void> loadArticles() async {
     _isLoading = true;
     _errorMessage = null;
@@ -35,9 +42,11 @@ class ReadingProvider extends ChangeNotifier {
     try {
       _articles = await _dbService.getArticles();
       _articleChunks.clear();
+      _articleHighlights.clear();
       for (var article in _articles) {
         if (article.id != null) {
           _articleChunks[article.id!] = await _dbService.getChunks(article.id!);
+          _articleHighlights[article.id!] = await _dbService.getHighlights(article.id!);
         }
       }
     } catch (e) {
@@ -122,10 +131,28 @@ class ReadingProvider extends ChangeNotifier {
   Future<void> deleteArticle(int articleId) async {
     await _dbService.deleteArticle(articleId);
     _articleChunks.remove(articleId);
+    _articleHighlights.remove(articleId);
     if (_currentArticleIndex >= _articles.length - 1 && _currentArticleIndex > 0) {
       _currentArticleIndex--;
     }
     await loadArticles();
+  }
+
+  // Highlights management
+  Future<void> addHighlight(Highlight highlight) async {
+    await _dbService.insertHighlight(highlight);
+    if (_articleHighlights.containsKey(highlight.articleId)) {
+      _articleHighlights[highlight.articleId] = await _dbService.getHighlights(highlight.articleId);
+    } else {
+      _articleHighlights[highlight.articleId] = [highlight];
+    }
+    notifyListeners();
+  }
+
+  Future<void> deleteHighlight(int articleId, int highlightId) async {
+    await _dbService.deleteHighlight(highlightId);
+    _articleHighlights[articleId] = await _dbService.getHighlights(articleId);
+    notifyListeners();
   }
 
   @override

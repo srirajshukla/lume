@@ -3,6 +3,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/article.dart';
 import '../models/chunk.dart';
+import '../models/highlight.dart';
 
 class DatabaseService {
   static Database? _database;
@@ -19,7 +20,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE articles(
@@ -41,8 +42,29 @@ class DatabaseService {
             FOREIGN KEY (articleId) REFERENCES articles (id) ON DELETE CASCADE
           )
         ''');
+        await _createHighlightsTable(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createHighlightsTable(db);
+        }
       },
     );
+  }
+
+  Future<void> _createHighlightsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE highlights(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        articleId INTEGER,
+        chunkIdx INTEGER,
+        text TEXT,
+        note TEXT,
+        color INTEGER,
+        createdAt TEXT,
+        FOREIGN KEY (articleId) REFERENCES articles (id) ON DELETE CASCADE
+      )
+    ''');
   }
 
   Future<int> insertArticle(Article article, List<String> chunks) async {
@@ -97,6 +119,32 @@ class DatabaseService {
       where: 'id = ?',
       whereArgs: [articleId],
     );
-    // Chunks will be deleted automatically due to ON DELETE CASCADE
+    // Chunks and Highlights will be deleted automatically due to ON DELETE CASCADE
+  }
+
+  // Highlights Methods
+  Future<int> insertHighlight(Highlight highlight) async {
+    final db = await database;
+    return await db.insert('highlights', highlight.toMap());
+  }
+
+  Future<List<Highlight>> getHighlights(int articleId) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'highlights',
+      where: 'articleId = ?',
+      whereArgs: [articleId],
+      orderBy: 'createdAt DESC',
+    );
+    return List.generate(maps.length, (i) => Highlight.fromMap(maps[i]));
+  }
+
+  Future<void> deleteHighlight(int highlightId) async {
+    final db = await database;
+    await db.delete(
+      'highlights',
+      where: 'id = ?',
+      whereArgs: [highlightId],
+    );
   }
 }
