@@ -1,6 +1,6 @@
-# book_tok
+# Book-Tok
 
-A new Flutter project.
+A "TikTok-inspired" long-form reading application built with Flutter.
 
 ## Getting Started
 
