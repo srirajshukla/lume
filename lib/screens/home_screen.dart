@@ -696,8 +696,13 @@ class _ChunkCardState extends State<ChunkCard> {
                         onTapUrl: (url) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Link: $url'),
-                              duration: const Duration(seconds: 2),
+                              content: Text(url, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              action: SnackBarAction(
+                                label: 'Copy',
+                                onPressed: () {
+                                  Clipboard.setData(ClipboardData(text: url));
+                                },
+                              ),
                             ),
                           );
                           return true;
