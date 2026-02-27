@@ -313,27 +313,51 @@ class _ArticleViewState extends State<ArticleView> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        return PageView.builder(
-          scrollDirection: Axis.horizontal,
-          itemCount: chunks.length,
-          controller: _horizontalController,
-          onPageChanged: (chunkIndex) {
-            if (widget.article.id != null) {
-              provider.onChunkChanged(widget.article.id!, chunkIndex);
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (details) {
+            if (!_horizontalController.hasClients) return;
+            
+            final width = MediaQuery.of(context).size.width;
+            final x = details.globalPosition.dx;
+            
+            // Left 25% to go back
+            if (x < width * 0.25) {
+              _horizontalController.previousPage(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
+            } 
+            // Right 25% to go forward
+            else if (x > width * 0.75) {
+              _horizontalController.nextPage(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
             }
           },
-          itemBuilder: (context, chunkIndex) {
-            final chunk = chunks[chunkIndex];
-            final highlights = provider.getHighlightsForArticle(widget.article.id)
-                .where((h) => h.chunkIdx == chunkIndex).toList();
-            
-            return ChunkCard(
-              chunk: chunk, 
-              title: widget.article.title,
-              totalChunks: chunks.length,
-              highlights: highlights,
-            );
-          },
+          child: PageView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: chunks.length,
+            controller: _horizontalController,
+            onPageChanged: (chunkIndex) {
+              if (widget.article.id != null) {
+                provider.onChunkChanged(widget.article.id!, chunkIndex);
+              }
+            },
+            itemBuilder: (context, chunkIndex) {
+              final chunk = chunks[chunkIndex];
+              final highlights = provider.getHighlightsForArticle(widget.article.id)
+                  .where((h) => h.chunkIdx == chunkIndex).toList();
+              
+              return ChunkCard(
+                chunk: chunk, 
+                title: widget.article.title,
+                totalChunks: chunks.length,
+                highlights: highlights,
+              );
+            },
+          ),
         );
       },
     );
