@@ -7,6 +7,7 @@ class ThemeProvider extends ChangeNotifier {
   static const String keyLetterSpacing = 'letter_spacing';
   static const String keyDarkMode = 'dark_mode';
   static const String keyFontFamily = 'font_family';
+  static const String keyHaptics = 'haptic_feedback';
 
   // Default values - Optimized for mobile reading
   static const double defaultFontSize = 19.0;
@@ -14,18 +15,21 @@ class ThemeProvider extends ChangeNotifier {
   static const double defaultLetterSpacing = 0.2;
   static const String defaultFontFamily = 'Merriweather';
   static const bool defaultDarkMode = false;
+  static const bool defaultHaptics = true;
 
   double _fontSize = defaultFontSize;
   double _lineHeight = defaultLineHeight;
   double _letterSpacing = defaultLetterSpacing;
   String _fontFamily = defaultFontFamily;
   bool _isDarkMode = defaultDarkMode;
+  bool _isHapticEnabled = defaultHaptics;
 
   double get fontSize => _fontSize;
   double get lineHeight => _lineHeight;
   double get letterSpacing => _letterSpacing;
   String get fontFamily => _fontFamily;
   bool get isDarkMode => _isDarkMode;
+  bool get isHapticEnabled => _isHapticEnabled;
 
   // Curated list of high-quality reading fonts from Google Fonts
   final List<String> availableFonts = [
@@ -52,6 +56,7 @@ class ThemeProvider extends ChangeNotifier {
     _letterSpacing = prefs.getDouble(keyLetterSpacing) ?? defaultLetterSpacing;
     _fontFamily = prefs.getString(keyFontFamily) ?? defaultFontFamily;
     _isDarkMode = prefs.getBool(keyDarkMode) ?? defaultDarkMode;
+    _isHapticEnabled = prefs.getBool(keyHaptics) ?? defaultHaptics;
     notifyListeners();
   }
 
@@ -90,12 +95,20 @@ class ThemeProvider extends ChangeNotifier {
     await prefs.setBool(keyDarkMode, value);
   }
 
+  Future<void> toggleHaptics(bool value) async {
+    _isHapticEnabled = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(keyHaptics, value);
+  }
+
   Future<void> resetToDefault() async {
     _fontSize = defaultFontSize;
     _lineHeight = defaultLineHeight;
     _letterSpacing = defaultLetterSpacing;
     _fontFamily = defaultFontFamily;
     _isDarkMode = defaultDarkMode;
+    _isHapticEnabled = defaultHaptics;
     
     notifyListeners();
 
@@ -105,5 +118,6 @@ class ThemeProvider extends ChangeNotifier {
     await prefs.remove(keyLetterSpacing);
     await prefs.remove(keyFontFamily);
     await prefs.remove(keyDarkMode);
+    await prefs.remove(keyHaptics);
   }
 }

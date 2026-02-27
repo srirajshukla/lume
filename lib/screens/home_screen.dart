@@ -406,8 +406,8 @@ class _ArticleViewState extends State<ArticleView> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ReadingProvider>(
-      builder: (context, provider, child) {
+    return Consumer2<ReadingProvider, ThemeProvider>(
+      builder: (context, provider, theme, child) {
         final chunks = provider.getChunksForArticle(widget.article.id);
 
         if (chunks.isEmpty) {
@@ -424,7 +424,7 @@ class _ArticleViewState extends State<ArticleView> {
             
             // Left 25% to go back
             if (x < width * 0.25) {
-              HapticFeedback.lightImpact();
+              if (theme.isHapticEnabled) HapticFeedback.lightImpact();
               _horizontalController.previousPage(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
@@ -432,7 +432,7 @@ class _ArticleViewState extends State<ArticleView> {
             } 
             // Right 25% to go forward
             else if (x > width * 0.75) {
-              HapticFeedback.lightImpact();
+              if (theme.isHapticEnabled) HapticFeedback.lightImpact();
               _horizontalController.nextPage(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
@@ -444,7 +444,7 @@ class _ArticleViewState extends State<ArticleView> {
             itemCount: chunks.length,
             controller: _horizontalController,
             onPageChanged: (chunkIndex) {
-              HapticFeedback.selectionClick();
+              if (theme.isHapticEnabled) HapticFeedback.selectionClick();
               if (widget.article.id != null) {
                 provider.onChunkChanged(widget.article.id!, chunkIndex);
               }
@@ -817,6 +817,12 @@ class SettingsSheet extends StatelessWidget {
                 title: const Text("Dark Mode"),
                 value: theme.isDarkMode,
                 onChanged: theme.toggleDarkMode,
+              ),
+              SwitchListTile(
+                title: const Text("Haptic Feedback"),
+                subtitle: const Text("Vibrate on page turns and taps"),
+                value: theme.isHapticEnabled,
+                onChanged: theme.toggleHaptics,
               ),
               const SizedBox(height: 16),
               const Padding(
