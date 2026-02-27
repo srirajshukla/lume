@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_sharing_intent/flutter_sharing_intent.dart';
+import 'package:flutter_sharing_intent/model/sharing_file.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,6 +21,50 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  late StreamSubscription _intentDataStreamSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // For sharing coming from outside the app while the app is in the memory
+    _intentDataStreamSubscription = FlutterSharingIntent.instance
+        .getMediaStream()
+        .listen((List<SharedFile> value) {
+      if (value.isNotEmpty) {
+        _handleSharedLink(value);
+      }
+    }, onError: (err) {
+      debugPrint("getIntentDataStream error: $err");
+    });
+
+    // For sharing coming from outside the app while the app is closed
+    FlutterSharingIntent.instance.getInitialSharing().then((List<SharedFile> value) {
+      if (value.isNotEmpty) {
+        _handleSharedLink(value);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _intentDataStreamSubscription.cancel();
+    super.dispose();
+  }
+
+  void _handleSharedLink(List<SharedFile> files) {
+    // We only care about the first shared item for now
+    final sharedFile = files.first;
+    final sharedText = sharedFile.value ?? "";
+    
+    // Simple URL extraction if the shared text contains extra content
+    final urlMatch = RegExp(r'(https?://[^\s]+)').firstMatch(sharedText);
+    final url = urlMatch?.group(0) ?? sharedText.trim();
+
+    if (url.startsWith("http")) {
+      Provider.of<ReadingProvider>(context, listen: false).addArticle(url);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<ReadingProvider>(context, listen: false);
