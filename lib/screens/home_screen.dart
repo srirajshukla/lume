@@ -23,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final provider = Provider.of<ReadingProvider>(context, listen: false);
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Book-Tok"),
+        title: const Text("Lume"),
         actions: [
           IconButton(
             icon: const Icon(Icons.sticky_note_2),

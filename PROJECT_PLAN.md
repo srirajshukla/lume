@@ -1,4 +1,4 @@
-# Project Book-Tok: TikTok for Long-Form Reading
+# Project Lume: Modern Long-Form Reading Experience
 
 ## 1. Vision
 A mobile application that transforms long-form web articles into a "snackable" reading experience using TikTok-inspired gestures. By chunking content and using dual-axis navigation, users can consume deep content in short, focused bursts.

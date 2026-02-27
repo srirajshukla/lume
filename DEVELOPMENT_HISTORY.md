@@ -1,7 +1,7 @@
-# Book-Tok: Development History & Architectural Brief
+# Lume: Development History & Architectural Brief
 
 ## 1. Project Overview
-**Book-Tok** is a "TikTok-inspired" long-form reading application built with Flutter. The core concept is to transform cluttered web articles into a "snackable" mobile experience using dual-axis navigation.
+**Lume** is a modern long-form reading application built with Flutter. The core concept is to transform cluttered web articles into a "snackable" mobile experience using dual-axis navigation.
 
 ### Core Interaction Model
 *   **Vertical Axis (Scroll):** Switch between different articles in the user's library.

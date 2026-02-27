@@ -1,6 +1,6 @@
-# Book-Tok
+# Lume
 
-A "TikTok-inspired" long-form reading application built with Flutter.
+A modern, "snackable" long-form reading application built with Flutter.
 
 ## Getting Started
 

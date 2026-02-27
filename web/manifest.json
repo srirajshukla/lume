@@ -1,11 +1,11 @@
 {
-    "name": "Book-Tok",
-    "short_name": "Book-Tok",
+    "name": "Lume",
+    "short_name": "Lume",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#673AB7",
     "theme_color": "#673AB7",
-    "description": "A new Flutter project.",
+    "description": "A modern, snackable long-form reading experience.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

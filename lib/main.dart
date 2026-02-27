@@ -25,7 +25,7 @@ class BookTokApp extends StatelessWidget {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return MaterialApp(
-          title: 'Book-Tok',
+          title: 'Lume',
           theme: themeProvider.isDarkMode 
               ? ThemeData.dark(useMaterial3: true) 
               : ThemeData.light(useMaterial3: true),
