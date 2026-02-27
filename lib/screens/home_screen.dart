@@ -109,13 +109,30 @@ class _HomeScreenState extends State<HomeScreen> {
           }
 
           if (provider.articles.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(32.0),
-                child: Text(
-                  "No articles yet.\nTap the + button in the top bar to add a link!",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, color: Colors.grey),
+                padding: const EdgeInsets.all(40.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.auto_stories_outlined,
+                      size: 80,
+                      color: Colors.deepPurple.withOpacity(0.3),
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      "Your library is empty",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "Add an article using the + button above,\nor share a link from your browser to Lume.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -407,6 +424,7 @@ class _ArticleViewState extends State<ArticleView> {
             
             // Left 25% to go back
             if (x < width * 0.25) {
+              HapticFeedback.lightImpact();
               _horizontalController.previousPage(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
@@ -414,6 +432,7 @@ class _ArticleViewState extends State<ArticleView> {
             } 
             // Right 25% to go forward
             else if (x > width * 0.75) {
+              HapticFeedback.lightImpact();
               _horizontalController.nextPage(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
@@ -425,6 +444,7 @@ class _ArticleViewState extends State<ArticleView> {
             itemCount: chunks.length,
             controller: _horizontalController,
             onPageChanged: (chunkIndex) {
+              HapticFeedback.selectionClick();
               if (widget.article.id != null) {
                 provider.onChunkChanged(widget.article.id!, chunkIndex);
               }
