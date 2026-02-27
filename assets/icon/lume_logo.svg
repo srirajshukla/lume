@@ -1,0 +1,52 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Deep, modern midnight background -->
+    <linearGradient id="bg_grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1A0B2E;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#311B92;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Electric Cyan Glow -->
+    <linearGradient id="lume_grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#00E5FF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#B388FF;stop-opacity:1" />
+    </linearGradient>
+
+    <filter id="soft_glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="20" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- App Icon Squircle Background -->
+  <rect width="512" height="512" rx="120" fill="url(#bg_grad)"/>
+  
+  <!-- The "Vertical Axis" Blade (Article Level) -->
+  <path d="M160 100C160 100 160 250 160 350C160 400 200 440 250 440H400" 
+        stroke="white" 
+        stroke-width="40" 
+        stroke-linecap="round" 
+        stroke-opacity="0.1"/>
+
+  <!-- The "Luminous Nexus" (The Intersection) -->
+  <g filter="url(#soft_glow)">
+    <!-- Vertical Glow Beam -->
+    <rect x="145" y="80" width="30" height="300" rx="15" fill="url(#lume_grad)" fill-opacity="0.8"/>
+    <!-- Horizontal Glow Beam -->
+    <rect x="145" y="350" width="300" height="30" rx="15" fill="url(#lume_grad)" fill-opacity="0.8"/>
+  </g>
+
+  <!-- The Primary 'L' Shape (The Focal Point) -->
+  <path d="M160 80V352C160 367.5 172.5 380 188 380H420" 
+        stroke="white" 
+        stroke-width="50" 
+        stroke-linecap="round"/>
+        
+  <!-- The Core "Lume" Point -->
+  <circle cx="160" cy="380" r="25" fill="white"/>
+  <circle cx="160" cy="380" r="45" fill="#00E5FF" fill-opacity="0.4" filter="url(#soft_glow)"/>
+
+  <!-- Subtle 'Lines of Text' Motif inside the bend -->
+  <rect x="220" y="330" width="120" height="8" rx="4" fill="white" fill-opacity="0.3"/>
+  <rect x="220" y="300" width="80" height="8" rx="4" fill="white" fill-opacity="0.2"/>
+</svg>
