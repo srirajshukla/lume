@@ -11,6 +11,7 @@ class ReadingProvider extends ChangeNotifier {
   final PageController _verticalController = PageController();
 
   List<Article> _articles = [];
+  List<Article> _archivedArticles = [];
   final Map<int, List<Chunk>> _articleChunks = {};
   final Map<int, List<Highlight>> _articleHighlights = {};
   
@@ -19,6 +20,7 @@ class ReadingProvider extends ChangeNotifier {
   String? _errorMessage;
 
   List<Article> get articles => _articles;
+  List<Article> get archivedArticles => _archivedArticles;
   Article? get currentArticle => _articles.isNotEmpty && _currentArticleIndex < _articles.length ? _articles[_currentArticleIndex] : null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -40,10 +42,13 @@ class ReadingProvider extends ChangeNotifier {
     notifyListeners();
     
     try {
-      _articles = await _dbService.getArticles();
+      final allArticles = await _dbService.getArticles();
+      _articles = allArticles.where((a) => !a.isArchived).toList();
+      _archivedArticles = allArticles.where((a) => a.isArchived).toList();
+      
       _articleChunks.clear();
       _articleHighlights.clear();
-      for (var article in _articles) {
+      for (var article in allArticles) {
         if (article.id != null) {
           _articleChunks[article.id!] = await _dbService.getChunks(article.id!);
           _articleHighlights[article.id!] = await _dbService.getHighlights(article.id!);
@@ -124,8 +129,14 @@ class ReadingProvider extends ChangeNotifier {
       imageUrl: article.imageUrl,
       currentChunkIndex: chunkIndex,
       isFinished: isFinished,
+      isArchived: article.isArchived,
     );
     notifyListeners();
+  }
+
+  Future<void> archiveArticle(int articleId, bool isArchived) async {
+    await _dbService.archiveArticle(articleId, isArchived);
+    await loadArticles();
   }
 
   Future<void> deleteArticle(int articleId) async {

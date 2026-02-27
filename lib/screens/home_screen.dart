@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -155,54 +156,100 @@ class LibrarySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<ReadingProvider>(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text("Your Library", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const Divider(),
-          Expanded(
-            child: ListView.builder(
-              itemCount: provider.articles.length,
-              itemBuilder: (context, index) {
-                final article = provider.articles[index];
-                final chunks = provider.getChunksForArticle(article.id);
-                final progress = chunks.isEmpty 
-                    ? 0.0 
-                    : (article.currentChunkIndex + 1) / chunks.length;
-                
-                return ListTile(
-                  leading: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 2,
-                        backgroundColor: Colors.grey.shade200,
-                      ),
-                      Text(
-                        "${(progress * 100).toInt()}%",
-                        style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  title: Text(article.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(article.url, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                    onPressed: () => _confirmDelete(context, provider, article),
-                  ),
-                  onTap: () {
-                    provider.animateToArticle(index);
-                    Navigator.pop(context);
-                  },
-                );
-              },
+    return DefaultTabController(
+      length: 2,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        height: MediaQuery.of(context).size.height * 0.6,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
+              child: Text("Your Library", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             ),
-          ),
-        ],
+            const TabBar(
+              tabs: [
+                Tab(text: "Active"),
+                Tab(text: "Archived"),
+              ],
+              labelColor: Colors.deepPurple,
+              indicatorColor: Colors.deepPurple,
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _buildArticleList(context, provider, provider.articles, false),
+                  _buildArticleList(context, provider, provider.archivedArticles, true),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildArticleList(BuildContext context, ReadingProvider provider, List<Article> articles, bool isArchive) {
+    if (articles.isEmpty) {
+      return Center(
+        child: Text(
+          isArchive ? "No archived articles." : "No active articles.",
+          style: const TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      itemCount: articles.length,
+      itemBuilder: (context, index) {
+        final article = articles[index];
+        final chunks = provider.getChunksForArticle(article.id);
+        final progress = chunks.isEmpty 
+            ? 0.0 
+            : (article.currentChunkIndex + 1) / chunks.length;
+        
+        return ListTile(
+          leading: Stack(
+            alignment: Alignment.center,
+            children: [
+              CircularProgressIndicator(
+                value: progress,
+                strokeWidth: 2,
+                backgroundColor: Colors.grey.shade200,
+              ),
+              Text(
+                "${(progress * 100).toInt()}%",
+                style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          title: Text(article.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(article.url, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(isArchive ? Icons.unarchive : Icons.archive_outlined),
+                tooltip: isArchive ? "Unarchive" : "Archive",
+                onPressed: () {
+                  if (article.id != null) {
+                    provider.archiveArticle(article.id!, !isArchive);
+                  }
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                onPressed: () => _confirmDelete(context, provider, article),
+              ),
+            ],
+          ),
+          onTap: isArchive ? null : () {
+            provider.animateToArticle(index);
+            Navigator.pop(context);
+          },
+        );
+      },
     );
   }
 
@@ -472,21 +519,138 @@ class _ChunkCardState extends State<ChunkCard> {
                           color: theme.isDarkMode ? Colors.grey.shade200 : Colors.black87,
                         ),
                         customStylesBuilder: (element) {
+                          switch (element.localName) {
+                            case 'h1':
+                              return {
+                                'font-size': '1.7em',
+                                'font-weight': 'bold',
+                                'margin': '1.2em 0 0.6em 0',
+                                'line-height': '1.2',
+                              };
+                            case 'h2':
+                              return {
+                                'font-size': '1.4em',
+                                'font-weight': 'bold',
+                                'margin': '1.1em 0 0.5em 0',
+                                'line-height': '1.2',
+                              };
+                            case 'h3':
+                              return {
+                                'font-size': '1.2em',
+                                'font-weight': 'bold',
+                                'margin': '1.0em 0 0.4em 0',
+                                'line-height': '1.2',
+                              };
+                            case 'p':
+                              return {
+                                'margin': '0.8em 0',
+                              };
+                            case 'pre':
+                              return {
+                                'margin': '1em 0',
+                              };
+                            case 'code':
+                              return {
+                                'background-color': theme.isDarkMode ? '#222222' : '#F5F5F5',
+                                'padding': '0 2px',
+                                'border-radius': '2px',
+                                'font-family': 'monospace',
+                              };
+                            case 'blockquote':
+                              return {
+                                'margin': '1em 0',
+                                'padding-left': '16px',
+                                'border-left': '4px solid #673AB7',
+                                'font-style': 'italic',
+                                'color': theme.isDarkMode ? '#AAAAAA' : '#555555',
+                              };
+                            case 'li':
+                              return {
+                                'margin-bottom': '8px',
+                              };
+                          }
+
                           if (element.localName == 'span' && element.attributes['style']?.contains('background-color') == true) {
                             return {'padding': '0 2px'};
                           }
                           return null;
+                        },
+                        customWidgetBuilder: (element) {
+                          if (element.localName == 'pre') {
+                            return Container(
+                              margin: const EdgeInsets.symmetric(vertical: 12),
+                              padding: const EdgeInsets.all(12),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: theme.isDarkMode ? Colors.grey.shade900 : Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: theme.isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
+                                ),
+                              ),
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Text(
+                                  element.text,
+                                  style: _getSafeGoogleFont(
+                                    'Inconsolata',
+                                    fontSize: theme.fontSize - 2,
+                                    color: theme.isDarkMode ? Colors.grey.shade300 : Colors.grey.shade800,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          return null;
+                        },
+                        onTapUrl: (url) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Link: $url'),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                          return true;
                         },
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (widget.chunk.idx == widget.totalChunks - 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          const Text(
+                            "Well read! You've reached the end.",
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              provider.archiveArticle(widget.chunk.articleId, true);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Article Archived")),
+                              );
+                            },
+                            icon: const Icon(Icons.archive),
+                            label: const Text("Archive Article"),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.deepPurple,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      "Swipe for more",
+                      widget.chunk.idx == widget.totalChunks - 1 ? "Completed" : "Swipe for more",
                       style: TextStyle(
                         fontSize: 12, 
                         color: theme.isDarkMode ? Colors.grey.shade600 : Colors.grey.shade400, 
