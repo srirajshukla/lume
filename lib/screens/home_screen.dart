@@ -27,7 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.sticky_note_2),
-            tooltip: "Notes & Highlights",
+            tooltip: "Highlights",
             onPressed: () => _showHighlights(context),
           ),
           IconButton(
@@ -116,36 +116,63 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showAddLinkDialog(BuildContext context) {
-    final TextEditingController controller = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Add Article Link"),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: "https://example.com/article",
-            border: OutlineInputBorder(),
-          ),
+      builder: (context) => const AddLinkDialog(),
+    );
+  }
+}
+
+class AddLinkDialog extends StatefulWidget {
+  const AddLinkDialog({super.key});
+
+  @override
+  State<AddLinkDialog> createState() => _AddLinkDialogState();
+}
+
+class _AddLinkDialogState extends State<AddLinkDialog> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text("Add Article Link"),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: "https://example.com/article",
+          border: OutlineInputBorder(),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final url = controller.text.trim();
-              if (url.isNotEmpty) {
-                Provider.of<ReadingProvider>(context, listen: false).addArticle(url);
-                Navigator.pop(context);
-              }
-            },
-            child: const Text("Add"),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text("Cancel"),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final url = _controller.text.trim();
+            if (url.isNotEmpty) {
+              Provider.of<ReadingProvider>(context, listen: false).addArticle(url);
+              Navigator.pop(context);
+            }
+          },
+          child: const Text("Add"),
+        ),
+      ],
     );
   }
 }
@@ -304,6 +331,16 @@ class _ArticleViewState extends State<ArticleView> {
   }
 
   @override
+  void didUpdateWidget(ArticleView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.article.currentChunkIndex != oldWidget.article.currentChunkIndex) {
+      if (_horizontalController.hasClients) {
+        _horizontalController.jumpToPage(widget.article.currentChunkIndex);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Consumer<ReadingProvider>(
       builder: (context, provider, child) {
@@ -393,9 +430,22 @@ class _ChunkCardState extends State<ChunkCard> {
       ..sort((a, b) => b.text.length.compareTo(a.text.length));
 
     for (var h in sortedHighlights) {
-      final colorHex = h.color.toRadixString(16).padLeft(8, '0').substring(2);
+      // Use orange for notes, yellow for highlights
+      final isNote = h.note != null && h.note!.trim().isNotEmpty;
+      final color = isNote ? 0xFFFFCC80 : h.color;
+      final colorHex = color.toRadixString(16).padLeft(8, '0').substring(2);
+      
+      final escapedText = RegExp.escape(h.text);
+      // Boundary check: only apply boundary if the highlight itself starts/ends with a word char
+      // This prevents "is" from highlighting "This", but allows partial highlights if intended.
+      final startBoundary = RegExp(r'^\w').hasMatch(h.text) ? r'\b' : '';
+      final endBoundary = RegExp(r'^\w$').hasMatch(h.text) ? r'\b' : '';
+      
+      // Use a Regex that avoids matching inside HTML tags (negative lookahead)
+      final pattern = RegExp('$startBoundary$escapedText$endBoundary(?![^<]*>)');
+      
       processed = processed.replaceAll(
-        h.text, 
+        pattern, 
         '<span style="background-color: #$colorHex; color: black; border-radius: 4px;">${h.text}</span>'
       );
     }
@@ -405,61 +455,16 @@ class _ChunkCardState extends State<ChunkCard> {
   void _handleHighlight(BuildContext context, ReadingProvider provider) {
     if (_selectedContent == null || _selectedContent!.plainText.isEmpty) return;
     
+    final selectedText = _selectedContent!.plainText;
     final highlight = Highlight(
       articleId: widget.chunk.articleId,
       chunkIdx: widget.chunk.idx,
-      text: _selectedContent!.plainText,
+      text: selectedText,
     );
     
     provider.addHighlight(highlight);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text("Highlighted!"), duration: Duration(seconds: 1)),
-    );
-  }
-
-  void _handleNote(BuildContext context, ReadingProvider provider) {
-    if (_selectedContent == null || _selectedContent!.plainText.isEmpty) return;
-    
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Add Note"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "\"${_selectedContent!.plainText}\"",
-              style: const TextStyle(fontStyle: FontStyle.italic, color: Colors.grey),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(hintText: "Your note..."),
-              maxLines: 3,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
-          ElevatedButton(
-            onPressed: () {
-              final highlight = Highlight(
-                articleId: widget.chunk.articleId,
-                chunkIdx: widget.chunk.idx,
-                text: _selectedContent!.plainText,
-                note: controller.text.trim(),
-              );
-              provider.addHighlight(highlight);
-              Navigator.pop(context);
-            }, 
-            child: const Text("Save")
-          ),
-        ],
-      ),
     );
   }
 
@@ -513,7 +518,6 @@ class _ChunkCardState extends State<ChunkCard> {
                       return AdaptiveTextSelectionToolbar.buttonItems(
                         anchors: selectableRegionState.contextMenuAnchors,
                         buttonItems: [
-                          ...selectableRegionState.contextMenuButtonItems,
                           ContextMenuButtonItem(
                             label: 'Highlight',
                             onPressed: () {
@@ -521,13 +525,7 @@ class _ChunkCardState extends State<ChunkCard> {
                               _handleHighlight(context, provider);
                             },
                           ),
-                          ContextMenuButtonItem(
-                            label: 'Note',
-                            onPressed: () {
-                              selectableRegionState.hideToolbar();
-                              _handleNote(context, provider);
-                            },
-                          ),
+                          ...selectableRegionState.contextMenuButtonItems,
                         ],
                       );
                     },
@@ -841,7 +839,7 @@ class HighlightsSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Highlights & Notes", 
+            "Highlights", 
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)
           ),
           Text(
@@ -888,7 +886,10 @@ class HighlightsSheet extends StatelessWidget {
                         },
                       ),
                       onTap: () {
-                        // TODO: Navigate to the specific chunk
+                        if (article?.id != null) {
+                          provider.jumpToArticleAndChunk(article!.id!, h.chunkIdx);
+                          Navigator.pop(context);
+                        }
                       },
                     ),
                   );

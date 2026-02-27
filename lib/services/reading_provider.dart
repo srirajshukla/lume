@@ -111,6 +111,17 @@ class ReadingProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> jumpToArticleAndChunk(int articleId, int chunkIndex) async {
+    final index = _articles.indexWhere((a) => a.id == articleId);
+    if (index == -1) return;
+
+    // Update the progress in DB and local state first
+    await onChunkChanged(articleId, chunkIndex);
+    
+    // Then navigate
+    animateToArticle(index);
+  }
+
   Future<void> onChunkChanged(int articleId, int chunkIndex) async {
     final articleIdx = _articles.indexWhere((a) => a.id == articleId);
     if (articleIdx == -1) return;
