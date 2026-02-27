@@ -5,6 +5,7 @@ class Article {
   final String? imageUrl;
   final int currentChunkIndex;
   final bool isFinished;
+  final bool isArchived;
 
   Article({
     this.id,
@@ -13,6 +14,7 @@ class Article {
     this.imageUrl,
     this.currentChunkIndex = 0,
     this.isFinished = false,
+    this.isArchived = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -23,6 +25,7 @@ class Article {
       'imageUrl': imageUrl,
       'currentChunkIndex': currentChunkIndex,
       'isFinished': isFinished ? 1 : 0,
+      'isArchived': isArchived ? 1 : 0,
     };
   }
 
@@ -34,6 +37,7 @@ class Article {
       imageUrl: map['imageUrl'],
       currentChunkIndex: map['currentChunkIndex'],
       isFinished: map['isFinished'] == 1,
+      isArchived: map['isArchived'] == 1,
     );
   }
 }

@@ -20,7 +20,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE articles(
@@ -29,7 +29,8 @@ class DatabaseService {
             url TEXT,
             imageUrl TEXT,
             currentChunkIndex INTEGER,
-            isFinished INTEGER
+            isFinished INTEGER,
+            isArchived INTEGER DEFAULT 0
           )
         ''');
         await db.execute('''
@@ -47,6 +48,9 @@ class DatabaseService {
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createHighlightsTable(db);
+        }
+        if (oldVersion < 3) {
+          await db.execute('ALTER TABLE articles ADD COLUMN isArchived INTEGER DEFAULT 0');
         }
       },
     );
@@ -107,6 +111,16 @@ class DatabaseService {
         'currentChunkIndex': chunkIndex,
         'isFinished': isFinished ? 1 : 0,
       },
+      where: 'id = ?',
+      whereArgs: [articleId],
+    );
+  }
+
+  Future<void> archiveArticle(int articleId, bool isArchived) async {
+    final db = await database;
+    await db.update(
+      'articles',
+      {'isArchived': isArchived ? 1 : 0},
       where: 'id = ?',
       whereArgs: [articleId],
     );
