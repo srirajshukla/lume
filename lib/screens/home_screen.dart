@@ -432,8 +432,9 @@ class _ChunkCardState extends State<ChunkCard> {
     for (var h in sortedHighlights) {
       // Use orange for notes, yellow for highlights
       final isNote = h.note != null && h.note!.trim().isNotEmpty;
-      final color = isNote ? 0xFFFFCC80 : h.color;
-      final colorHex = color.toRadixString(16).padLeft(8, '0').substring(2);
+      final bgColor = isNote 
+          ? 'rgba(255, 145, 0, 0.3)'  // Subtle Orange
+          : 'rgba(255, 214, 0, 0.3)'; // Subtle Yellow
       
       final escapedText = RegExp.escape(h.text);
       // Boundary check: only apply boundary if the highlight itself starts/ends with a word char
@@ -446,7 +447,7 @@ class _ChunkCardState extends State<ChunkCard> {
       
       processed = processed.replaceAll(
         pattern, 
-        '<span style="background-color: #$colorHex; color: black; border-radius: 4px;">${h.text}</span>'
+        '<span style="background-color: $bgColor; border-radius: 2px;">${h.text}</span>'
       );
     }
     return processed;
