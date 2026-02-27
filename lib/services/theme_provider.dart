@@ -38,6 +38,7 @@ class ThemeProvider extends ChangeNotifier {
     'Ubuntu',
     'Roboto',
     'Source Serif 4',
+    'Inconsolata',
   ];
 
   ThemeProvider() {
